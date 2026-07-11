@@ -1,0 +1,36 @@
+{
+  "config": {
+    "gps": true,
+    "maxLogSpeed": 15,
+    "autoLogEnabled": true,
+    "autoLogDelay": 5,
+    "logFromStart": false,
+    "beta": false,
+    "snake": false,
+    "canSniffer": true,
+    "forceStop": true,
+    "sleepTime": 0,
+    "wakupMask": 0,
+    "wakeupCode": 0,
+    "wakeupMask": 0,
+    "valetMode": 0
+  },
+  "wifiConfig": {
+    "forceWifi": false,
+    "wifiSSID": "Logger.S",
+    "wifiPSWD": "logger.s",
+    "ftpServer": "",
+    "ftpUser": "",
+    "ftpPass": "",
+    "ftpPath": "/",
+    "deleteAfterUpload": false,
+    "ntpServer": "pool.ntp.org",
+    "gmtOffset": 8,
+    "daylightOffset": -7
+  },
+  "brightHandler": {
+    "brightness": 255,
+    "fadeTime": 5,
+    "lockScreen": 0
+  }
+}

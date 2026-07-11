@@ -1,0 +1,82 @@
+{
+  "maxCustom": 4,
+  "currentDisplay": 0,
+  "paramDisp": [
+    {
+      "rows": 1,
+      "cols": 1,
+      "paramObj": [
+        {
+          "displayConfig": 3,
+          "name": "Gear"
+        }
+      ]
+    },
+    {
+      "rows": 2,
+      "cols": 2,
+      "paramObj": [
+        {
+          "displayConfig": 4,
+          "name": "AFR"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Oil Temp"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Coolant Temp"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Radiator Temp"
+        }
+      ]
+    },
+    {
+      "rows": 2,
+      "cols": 2,
+      "paramObj": [
+        {
+          "displayConfig": 4,
+          "name": "Intake Air Temp"
+        },
+        {
+          "displayConfig": 3,
+          "name": "Ambient Temp"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Fuel Level"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Exhaust Gas Temp"
+        }
+      ]
+    },
+    {
+      "rows": 2,
+      "cols": 2,
+      "paramObj": [
+        {
+          "displayConfig": 4,
+          "name": "Throttle Pedal (DS2)"
+        },
+        {
+          "displayConfig": 3,
+          "name": "Rel Open Cross Sec"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Brake Pressure Front"
+        },
+        {
+          "displayConfig": 4,
+          "name": "Brake Pressure Rear"
+        }
+      ]
+    }
+  ]
+}

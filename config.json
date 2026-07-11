@@ -1,0 +1,638 @@
+{
+	"canSpeed": 500,
+	// "address": ["0x12", "0x05", "0x0B", "0x03", "0x1F"], // For requesting DME parameters
+	// "address": ["0xB8", "0x29", "0xF1", "0x02", "0x21", "0x06", "0x45"], // For requesting brake pressure from MK60 over D Bus
+	// "forceKwp": true, // For requesting brake pressure from MK60 over D Bus
+	// "interDelay": 50,
+	"funData": [
+		{
+			// D bus to I bus relay
+			"name": "d2i_relay",
+			"frequency": 2, // Every 0.5 seconds, IKE seems to top out at this frequency.
+			// Don't forget to add more `0xFF` bytes as a pseudo-malloc if array grows.
+			// d2i_relay[2] = Gear, d2i_relay, [3] = RPM[8:15], d2i_relay[4] = RPM[0:7],
+			// d2i_relay[5] = Oil Temp, d2i_relay[6] = Coolant Temp,
+			// d2i_relay[7] = Vehicle Speed, d2i_relay[8] = Checksum.
+			"values8": ["0xBB", "0x09", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF"],
+			"expr": [
+				"obtainKline('d2i_relay', 0x01)" // (0x00 - DS2 protocol) | (0x01 - arrayIndex 1)
+			]
+		}
+	],
+	"ecuparam": [
+		// Start constants
+		{
+			"header": "Rear Tire Width",
+			"unit": "mm",
+			"expr": "265",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Rear Tire Aspect Ratio",
+			"expr": "35",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Rear Wheel Diameter",
+			"unit": "in",
+			"expr": "18",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Final Drive Ratio",
+			"expr": "3.62",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "CAN Speed Raw to MPH Constant",
+			"expr": "0.0000607",
+			"hidden": true,
+			"noLog": true
+		},
+		// End constants
+		// Start karter16 custom DME CAN data
+		{
+		  "header": "Intake Air Temp",
+			"unit": "°C",
+			"canId": "0x7D0",
+			"offset": 0,
+			"expr": "x - 48",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+		  "header": "Radiator Temp",
+			"unit": "°C",
+			"canId": "0x7D0",
+			"offset": 1,
+			"expr": "x - 48",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+		  "header": "Exhaust Gas Temp",
+			"unit": "°C",
+			"canId": "0x7D0",
+			"offset": 2,
+			"length": 2,
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+		  "header": "Rel Open Cross Sec",
+			"unit": "%",
+			"canId": "0x7D0",
+			"offset": 4,
+			"length": 2,
+			"expr": "x * 0.003051757",
+			"dec": 1,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+		  "header": "Lambda Integrator Bank 1",
+			"canId": "0x7D0",
+			"offset": 6,
+			"length": 2,
+			"expr": "x * 0.000030517",
+			"dec": 2,
+			"hidden": false,
+			"noLog": false
+		},
+		// End karter16 custom DME CAN data
+		{
+			"header": "TPS",
+			"unit": "%",
+			"max": 100,
+			"min": 0,
+			"canId": "0x329",
+			"offset": 5,
+			"expr": "x * 0.390625",
+			"dec": 1,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Coolant Temp",
+			"unit": "°C",
+			"canId": "0x329",
+			"offset": 1,
+			"expr": "x * .75 - 48",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Oil Temp",
+			"unit": "°C",
+			"canId": "0x545",
+			"offset": 4,
+			"expr": "x - 48",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Ambient Temp",
+			"unit": "°C",
+			"canId": "0x615",
+			"offset": 3,
+			"expr": "x",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Ambient Pressure",
+			"unit": "mbar",
+			"canId": "0x329",
+			"offset": 2,
+			"expr": "x * 2 + 598",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		// TODO(heinzboehmer): Swap to CAN when added to DME FW
+		{
+			"header": "Throttle Pedal (DS2)",
+			"unit": "%",
+			// "length": 2,
+			// "offset": 23,
+			// "expr": "signed(x, 2) / 10",
+			// Placeholder for now. Remove and uncomment three lines above when on CAN
+			"expr": "0",
+			"dec": 1,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "DSC Active",
+			"canId": "0x153",
+			"offset": 0,
+			"expr": "((x & 8) == 8)",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Button byte", //clutch is disengaged when value is odd (last bit)
+			"canId": "0x329",
+			"offset": 3,
+			"hidden": false,
+			"noLog": true
+		},
+		{
+			"header": "Can button",
+			"expr": "(x >> 5)",
+			"x": "Button byte",
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Cruise active",
+			"canId": "0x545",
+			"offset": 0,
+			"expr": "(x & 8)",
+			"hidden": false,
+			"noLog": true
+		},
+		{
+			"header": "Button press",
+			"expr": "buttonPress(0, (x == 2) && !y, (x == 1) && !y, (x == 3) && !y)", //use all buttons on steering wheel
+			"x": "Can button", // if != 0 then button is active
+			"y": "Cruise active",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Rear Tire Circumference",
+			// "unit": "mm", // Change unit if going to kph
+			"unit": "in",
+			"x": "Rear Tire Width",
+			"y": "Rear Tire Aspect Ratio",
+			"z": "Rear Wheel Diameter",
+			// "expr": "(2 * x * 0.01 * y + z * 25.4) * 3.1415", // Change expr if going to kph
+			"expr": "(2 * (x / 25.4) * 0.01 * y + z) * 3.1415",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Drivetrain Ratio",
+			"x": "Rear Tire Circumference",
+			"y": "Final Drive Ratio",
+			// "expr": "(x / y) * (60 / 1000000)", // Change expr if going to kph
+			"expr": "(x / y) * (60 / 63360)",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Speed CAN Raw",
+			"canId": "0x153",
+			"offset": 1,
+			"length": 2,
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Speed",
+			// "unit": "kph", // Change unit if going to kph
+			"unit": "mph",
+			"x": "Speed CAN Raw",
+			"y": "Rear Tire Circumference",
+			// "z": "CAN Raw to KPH Constant", // Change constant if going to kph
+			"z": "CAN Speed Raw to MPH Constant",
+			"expr": "x * y * z",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "RPM",
+			"canId": "0x316",
+			"offset": 2,
+			"length": 2,
+		    // Truncate to uint16
+			"expr": "(x * 0.15625) & 0xFFFF",
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Clutch",
+			"x": "Button byte",
+			"expr": "!(x & 1)",
+			"dec": 0,
+			"hidden": false,
+			"noLog": true
+		},
+		{
+			"header": "Calculated Gear Ratio",
+			"x": "RPM",
+			"y": "Drivetrain Ratio",
+			"z": "Speed",
+			"expr": "(x * y) / z",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Gear",
+			// Truncate to uint8
+			"expr": "lutTable(\"Gear\", (x * y)) & 0xFF",
+			"x": "Calculated Gear Ratio",
+			"y": "Clutch",
+			"lutTable": [ // Getrag 420G gear ratios
+				{ "x": 0.000	,	"y": 0},
+				{ "x": 0.828	,	"y": 6},
+				{ "x": 1.000	,	"y": 5},
+				{ "x": 1.226	,	"y": 4},
+				{ "x": 1.669	,	"y": 3},
+				{ "x": 2.528	,	"y": 2},
+				{ "x": 4.227	,	"y": 1},
+				{ "x": 5.000	,	"y": 0}
+			],
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Total Torque Intervention", // Total torque intervention TORQ_TAR_FAST_DSC, ASC (100-0%)
+			"alias": "ASC Torque Int",
+			"unit": "%",
+			"canId": "0x153",
+			"offset": 3,
+			"expr": "x * 0.392",
+			"dec": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Torque Commanded", // Throttle pedal commanded
+			"unit": "%",
+			"canId": "0x316",
+			"offset": 4,
+			"expr": "x * 0.392",
+			"max": 100,
+			"min": 0,
+			"hidden": false,
+			"noLog": false
+		},
+		// TODO(heinzboehmer): Figure out a way to get the following two params working again. They
+		//                     don't do anything now since the MK60 D bus request is commented out
+		//                     to gain performance for the D2I request.
+		{
+			"header": "Brake Pressure Front",
+			"unit": "bar",
+			"offset": 6,
+			"length": 2,
+			"expr": "signed(x, 2) / 100",
+			"dec": 2,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Brake Pressure Rear",
+			"unit": "bar",
+			"offset": 8,
+			"length": 2,
+            "expr": "signed(x, 2) / 100",
+			"dec": 2,
+			"hidden": false,
+			"noLog": false
+		},
+		// For use with AEM 30-0310 X-Series UEGO Inline wideband sensor. Field definitions below come
+		// from AEM document number 10-0310:
+		// https://documents.aemelectronics.com/techlibrary_30-0310_x-series_inline_wideband_uego_sensor_controller.pdf
+		// NOTE: All values are in big-endian.
+		// |===========================================================================================================|
+		// | Byte|Bit    |Bitmask|Label                |Data Type      |Scaling            |Offset|Range               |
+		// |===========================================================================================================|
+		//  |0-1 |       |       |Lambda               |16 bit unsigned|.0001 Lambda/bit   |0     |0 to 6.5535 Lambda |
+		//  |----+-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |2-3 |       |       |Oxygen               |16 bit signed  |0.001%/bit         |0     |-32.768% to 32.767%|
+		//  |----+-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |4   |       |       |System Volts         |8 bit unsigned |0.1 V/bit          |0     |0 to 25.5 Volts    |
+		//  |----+-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |5   |       |       |Reserved             |               |                   |      |                   |
+		//  |----+-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |6   |0 (lsb)|0      |Reserved             |               |                   |      |                   |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |1      |2      |Bosch LSU4.9 Detected|Boolean        |0 = false, 1 = true|0     |0/1                |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |2-4    |4      |Reserved             |               |                   |      |                   |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |5      |32     |Free-Air cal in use  |Boolean        |0 = false, 1 = true|0     |0/1                |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |6      |64     |Reserved             |               |                   |      |                   |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |7 (msb)|128    |Lambda Data Valid    |Boolean        |0 = false, 1 = true|0     |0/1                |
+		//  |----+-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |7   |0-5    |0      |Reserved             |               |                   |      |                   |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |6      |64     |Sensor Fault         |Boolean        |0 = false, 1 = true|0     |0/1                |
+		//  |    |-------+-------+---------------------+---------------+-------------------+------+-------------------|
+		//  |    |7 (msb)|128    |Reserved             |               |                   |      |                   |
+		//  '----+-------+-------+---------------------+---------------+-------------------+------+-------------------'
+		{
+			"header": "AFR",
+			"canId": "0x180",
+			"offset": 0,
+			"length": 2,
+			"reverseEndianness": true,
+			"expr": "x * 0.00147", // Resolution is .0001 Lambda/bit, stoichiometric ratio used is 14.7
+			"dec": 1,
+			"max": 22,
+			"min": 7,
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			"header": "Steering Angle",
+			"unit": "deg",
+			"canId": "0x1F5",
+			"offset": 0,
+			"length": 2,
+			"expr": "(x > 32768)*((x-32768)*.044) + (x<32768)*(-.044*x)",
+			"hidden": false,
+			"noLog": false
+		},
+		{
+			// Reference: https://www.ms4x.net/index.php?title=CAN_Bus_ID_0x615_ICL3
+			"header": "Interior Night Lighting",
+			"unit": "bool",
+			"canId": "0x615",
+			"offset": 1,
+			"length": 1,
+			// Bit 2: Interior Night Lighting - 0 off, 1 on
+			"expr": "(x & 4) >> 2",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "Brightness",
+			"expr": "setBrightness(lutTable(\"Brightness\", x))",
+			"x": "Interior Night Lighting",
+			"lutTable": [
+					{ "x": 0, "y": 100 },
+					{ "x": 1, "y": 50  }
+			],
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			// Reference: https://www.ms4x.net/index.php?title=CAN_Bus_ID_0x613_ICL2
+			"header": "Fuel Level",
+			// "unit": "L", // Change unit if going to L
+			"unit": "gal",
+			"canId": "0x613",
+			"offset": 2,
+			"length": 1,
+			// Bits 0-6: Fuel level measured in L
+			// Bit 7: Fuel light status
+			// "expr": "(x & 127)", // Change expr if going to L
+			"expr": "(x & 127) * 0.264172",
+			// "dec": 0, // Change dec if going to L
+			"dec": 1,
+			"hidden": false,
+			"noLog": false
+		},
+		// Using AD8495 thermocouple amplifier.
+		// {
+		//   "header": "Thermocouple A1",
+		//   "unit": "°C",
+		//   "expr": "(x - 1.25 + 0.048) / 0.005",
+		//   "x": "Analog 1",
+		//   "dec":1,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A1 Smooth",
+		//   "unit": "°C (smooth)",
+		//   "expr": "filter(\"Thermocouple A1\", 10)",
+		//   "dec":1,
+		//   "max": 200,
+		// 	"min": 0,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A2",
+		//   "unit": "°C",
+		//   "expr": "(x - 1.25 + 0.049) / 0.005",
+		//   "x": "Analog 2",
+		//   "dec":1,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A2 Smooth",
+		//   "unit": "°C (smooth)",
+		//   "expr": "filter(\"Thermocouple A2\", 10)",
+		//   "dec":1,
+		//   "max": 200,
+		// 	"min": 0,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A3",
+		//   "unit": "°C",
+		//   "expr": "(x - 1.25 + 0.018) / 0.005",
+		//   "x": "Analog 3",
+		//   "dec":1,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A3 Smooth",
+		//   "unit": "°C (smooth)",
+		//   "expr": "filter(\"Thermocouple A3\", 10)",
+		//   "dec":1,
+		//   "max": 200,
+		// 	"min": 0,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A4",
+		//   "unit": "°C",
+		//   "expr": "(x - 1.25 + 0.017) / 0.005",
+		//   "x": "Analog 4",
+		//   "dec":1,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		// {
+		//   "header": "Thermocouple A4 Smooth",
+		//   "unit": "°C (smooth)",
+		//   "expr": "filter(\"Thermocouple A4\", 10)",
+		//   "dec":1,
+		//   "max": 200,
+		// 	"min": 0,
+		//   "hidden": false,
+		//   "noLog": false
+		// },
+		{
+			"header": "Lateral G",
+			"alias": "Lat G",
+			// Filters for last 5 accelerometer data points to smooth curve. Positive on left turn.
+			"expr": "filter(\"Accel X\", 5)",
+			"dec": 2
+		},
+		{
+			"header": "Longitudinal G",
+			"alias": "Lon G",
+			// Filters for last 5 accelerometer data points to smooth curve. Positive under braking.
+			"expr": "-filter(\"Accel Z\", 5)",
+			"dec": 2
+		},
+		{
+			"header": "Total G",
+			"alias": "Tot G",
+			"expr": "sqrt(x*x + z*z)",
+			"x": "Accel X",
+			"z": "Accel Z",
+			"dec": 2
+		},
+		{
+			"header": "Total G Smooth",
+			"alias": "Tot Gs",
+			"expr": "filter(\"Total G\", 5)",  // Filters for last 5 accelerometer data points to smooth curve
+			"dec": 2
+		},
+		// Start D bus to I bus Relay Logic
+		{
+			"header": "SetD2IDataByte2",
+			// Gear param is already truncated to uint8.
+			"expr": "setData('d2i_relay', 2, {Gear})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "RPMHighBits",
+			// Mask bits 8-15 and shift
+			"x": "RPM",
+			"expr": "(x & 0xFF00) >> 8",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetD2IDataByte3",
+			"expr": "setData('d2i_relay', 3, {RPMHighBits})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "RPMLowBits",
+			// Mask bits 0-7
+			"x": "RPM",
+			"expr": "x & 0xFF",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetD2IDataByte4",
+			"expr": "setData('d2i_relay', 4, {RPMLowBits})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "OilTempTrunc",
+			// Truncate to uint8.
+			// If oil temp > 255 C, an oveflow is the least of our worries.
+			"x": "Oil Temp",
+			"expr": "x & 0xFF",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetD2IDataByte5",
+			"expr": "setData('d2i_relay', 5, {OilTempTrunc})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "CoolantTempTrunc",
+			// Truncate to uint8.
+			// If coolant temp > 255 C, an oveflow is the least of our worries.
+			"x": "Coolant Temp",
+			"expr": "x & 0xFF",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetD2IDataByte6",
+			"expr": "setData('d2i_relay', 6, {CoolantTempTrunc})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SpeedTrunc",
+			// Truncate to uint8.
+			// This is in MPH, so max of 255 is okay. Extend to uint16 if going to KPH.
+			"x": "Speed",
+			"expr": "x & 0xFF",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetD2IDataByte8",
+			"expr": "setData('d2i_relay', 7, {SpeedTrunc})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetChecksum",
+			"expr": "setData('d2i_relay', 8, (0xBB |^ 0x09 |^ {Gear} |^ {RPMHighBits} |^ {RPMLowBits} |^ {OilTempTrunc} |^ {CoolantTempTrunc} |^ {SpeedTrunc}))",
+			"hidden": true,
+			"noLog": true
+		}
+		// End D bus to I bus Relay Logic.
+	]
+}
