@@ -10,10 +10,11 @@
 			"name": "d2i_relay",
 			"frequency": 2, // Every 0.5 seconds, IKE seems to top out at this frequency.
 			// Don't forget to add more `0xFF` bytes as a pseudo-malloc if array grows.
-			// d2i_relay[2] = Gear, d2i_relay, [3] = RPM[8:15], d2i_relay[4] = RPM[0:7],
+			// d2i_relay[2] = Gear, d2i_relay[3] = RPM[8:15], d2i_relay[4] = RPM[0:7],
 			// d2i_relay[5] = Oil Temp, d2i_relay[6] = Coolant Temp,
-			// d2i_relay[7] = Vehicle Speed, d2i_relay[8] = Checksum.
-			"values8": ["0xBB", "0x09", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF"],
+			// d2i_relay[7] = Vehicle Speed, d2i_relay[8] = GPS Hour,
+			// d2i_relay[9] = GPS Minute, d2i_relay[10] = Checksum.
+			"values8": ["0xBB", "0x0B", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF", "0xFF"],
 			"expr": [
 				"obtainKline('d2i_relay', 0x01)" // (0x00 - DS2 protocol) | (0x01 - arrayIndex 1)
 			]
@@ -622,14 +623,26 @@
 			"noLog": true
 		},
 		{
-			"header": "SetD2IDataByte8",
+			"header": "SetD2IDataByte7",
 			"expr": "setData('d2i_relay', 7, {SpeedTrunc})",
 			"hidden": true,
 			"noLog": true
 		},
 		{
+			"header": "SetD2IDataByte8",
+			"expr": "setData('d2i_relay', 8, {gps hour})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
+			"header": "SetD2IDataByte9",
+			"expr": "setData('d2i_relay', 9, {gps minute})",
+			"hidden": true,
+			"noLog": true
+		},
+		{
 			"header": "SetChecksum",
-			"expr": "setData('d2i_relay', 8, (0xBB |^ 0x09 |^ {Gear} |^ {RPMHighBits} |^ {RPMLowBits} |^ {OilTempTrunc} |^ {CoolantTempTrunc} |^ {SpeedTrunc}))",
+			"expr": "setData('d2i_relay', 10, (0xBB |^ 0x0B |^ {Gear} |^ {RPMHighBits} |^ {RPMLowBits} |^ {OilTempTrunc} |^ {CoolantTempTrunc} |^ {SpeedTrunc} |^ {gps hour} |^ {gps minute}))",
 			"hidden": true,
 			"noLog": true
 		}
